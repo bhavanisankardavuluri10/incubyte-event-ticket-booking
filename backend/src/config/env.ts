@@ -14,32 +14,44 @@ const environmentSchema = z
       .refine((value) => value === undefined || value.length >= 32, {
         message: "must contain at least 32 characters when configured",
       }),
-    JWT_ACCESS_TTL: z.string().default("15m"),
+    JWT_ACCESS_TTL: z.string().optional(),
+    JWT_ACCESS_EXPIRES_IN: z.string().optional(),
     FRONTEND_ORIGIN: z.string().url().default("http://localhost:5173"),
-    APP_BASE_URL: z.string().url().default("http://localhost:5173"),
-    EMAIL_PROVIDER: z.enum(["console", "api"]).default("console"),
-    EMAIL_FROM: z.string().optional(),
-    EMAIL_API_KEY: z.string().optional(),
+    EMAIL_PROVIDER: z.literal("console").default("console"),
     OTP_TTL_MINUTES: z.coerce.number().int().positive().default(10),
     OTP_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
     OTP_RESEND_COOLDOWN_SECONDS: z.coerce.number().int().positive().default(60),
-    MAX_TICKETS_PER_BOOKING: z.coerce.number().int().positive().default(10),
+  })
+  .superRefine((environment, context) => {
+    if (environment.NODE_ENV === "production") {
+      if (!environment.MONGODB_URI) {
+        context.addIssue({
+          code: "custom",
+          path: ["MONGODB_URI"],
+          message: "is required in production",
+        });
+      }
+      if (!environment.JWT_ACCESS_SECRET) {
+        context.addIssue({
+          code: "custom",
+          path: ["JWT_ACCESS_SECRET"],
+          message: "is required in production",
+        });
+      }
+    }
   })
   .transform((environment) => ({
     nodeEnv: environment.NODE_ENV,
     port: environment.PORT,
     mongodbUri: environment.MONGODB_URI,
     jwtAccessSecret: environment.JWT_ACCESS_SECRET,
-    jwtAccessTtl: environment.JWT_ACCESS_TTL,
+    jwtAccessTtl:
+      environment.JWT_ACCESS_EXPIRES_IN ?? environment.JWT_ACCESS_TTL ?? "15m",
     frontendOrigin: environment.FRONTEND_ORIGIN,
-    appBaseUrl: environment.APP_BASE_URL,
     emailProvider: environment.EMAIL_PROVIDER,
-    emailFrom: environment.EMAIL_FROM,
-    emailApiKey: environment.EMAIL_API_KEY,
     otpTtlMinutes: environment.OTP_TTL_MINUTES,
     otpMaxAttempts: environment.OTP_MAX_ATTEMPTS,
     otpResendCooldownSeconds: environment.OTP_RESEND_COOLDOWN_SECONDS,
-    maxTicketsPerBooking: environment.MAX_TICKETS_PER_BOOKING,
   }));
 
 export type AppConfig = z.infer<typeof environmentSchema>;

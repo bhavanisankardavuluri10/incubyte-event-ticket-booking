@@ -19,4 +19,14 @@ describe("parseEnv", () => {
       /32 characters/i,
     );
   });
+
+  it("uses JWT_ACCESS_EXPIRES_IN as the access token lifetime", () => {
+    expect(parseEnv({ JWT_ACCESS_EXPIRES_IN: "30m" }).jwtAccessTtl).toBe("30m");
+  });
+
+  it("requires MongoDB URI and JWT secret in production", () => {
+    expect(() => parseEnv({ NODE_ENV: "production" })).toThrow(
+      /MONGODB_URI|JWT_ACCESS_SECRET/i,
+    );
+  });
 });
