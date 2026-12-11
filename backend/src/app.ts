@@ -15,6 +15,7 @@ import {
   type EmailService,
 } from "./modules/auth/email.service.js";
 import { createAuthRouter } from "./modules/auth/auth.routes.js";
+import { createEventRouter } from "./modules/events/event.routes.js";
 
 export type AppDependencies = {
   config: AppConfig;
@@ -55,6 +56,7 @@ export function createApp(dependencies?: AppDependencies) {
   });
 
   app.use("/api/auth", authRateLimit, createAuthRouter(config, clock, mailer));
+  app.use("/api/events", createEventRouter(config, clock));
 
   app.use((_request, response) => {
     response.status(404).json({

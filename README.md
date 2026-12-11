@@ -53,6 +53,18 @@ The API listens on port 4000 and exposes `GET /health`. The Vite development ser
 
 Public registration always creates the `user` role. Email verification is required before login. OTP codes are generated cryptographically, stored only as bcrypt hashes, expire, have attempt limits, resend cooldown, and are consumed once. JWT access tokens are short-lived HS256 bearer tokens. Refresh tokens and real email payment providers are not implemented.
 
+## Event endpoints
+
+- `POST /api/events` (admin): create a published event. Public creation cannot set roles.
+- `GET /api/events` (public): list published, non-deleted future events with pagination and sorting.
+- `GET /api/events/search` (public): bounded text search across event name, category, venue, city, and code, with optional category/city filters.
+- `PUT /api/events/:id` (admin): update editable event fields with a required `version` for optimistic concurrency. `seatsAvailable` is never editable; changing `totalSeats` preserves the derived sold-seat count.
+- `DELETE /api/events/:id` (admin): soft-delete by setting `deletedAt`; deleted events are excluded from public reads.
+- `POST /api/events/:id/add-seats` (admin): atomically increments total and available seats.
+- `GET /api/events/:id` (public): retrieve a published, non-deleted future event.
+
+Event codes are normalized uppercase and protected by a unique database index. Prices are safe integer paise. Listing is capped at 50 items per page and page numbers at 1,000. Search input is length-limited and uses MongoDB text search rather than user-built regular expressions.
+
 ## Commands
 
 ```powershell
