@@ -1,6 +1,6 @@
 # Event Ticket Booking Platform
 
-An original event-ticket booking platform. Milestone 1 provides MongoDB startup/shutdown, normalized unique user records, bcrypt password hashing, email OTP verification, JWT access tokens, authentication middleware, and admin-role authorization. Event and booking functionality remain out of scope.
+An original event-ticket booking platform. Milestones 1–3 provide MongoDB startup/shutdown, email-verified authentication, event management, and transactional ticket booking with inventory protection and idempotency. Cancellation, payments, QR tickets, and booking UI remain out of scope.
 
 ## Architecture
 
@@ -11,7 +11,7 @@ Browser (React + Vite + Tailwind CSS)
 Express routes -> auth middleware -> Zod validation -> controller -> service -> repository -> Mongoose/MongoDB
 ```
 
-The backend keeps `app.ts` importable for tests and reserves `server.ts` for startup, MongoDB connection, and graceful shutdown. Mail is injected through an in-memory/development adapter in this milestone; no real SMTP or HTTPS email credentials are used.
+The backend keeps `app.ts` importable for tests and reserves `server.ts` for startup, MongoDB connection, and graceful shutdown. Mail uses an in-memory/development adapter; no real SMTP or HTTPS email credentials are used. Booking creation requires MongoDB replica-set transaction support; tests use `mongodb-memory-server` in replica-set mode.
 
 ## Prerequisites
 
@@ -64,6 +64,13 @@ Public registration always creates the `user` role. Email verification is requir
 - `GET /api/events/:id` (public): retrieve a published, non-deleted future event.
 
 Event codes are normalized uppercase and protected by a unique database index. Prices are safe integer paise. Listing is capped at 50 items per page and page numbers at 1,000. Search input is length-limited and uses MongoDB text search rather than user-built regular expressions.
+
+## Booking endpoints
+
+- `POST /api/events/:id/book` (verified user): requires an `Idempotency-Key` UUID and an integer quantity from 1 to 10. A conditional inventory decrement and booking insert run in one MongoDB transaction. The booking stores an opaque reference, request fingerprint, and immutable integer-paise price snapshot.
+- `GET /api/bookings/me` (authenticated): returns only the current user's bookings with event details and bounded pagination.
+
+Idempotency is scoped by the unique `{ userId, idempotencyKey }` index. A repeated key with the same event and quantity returns the original booking; changed request data returns `409 IDEMPOTENCY_KEY_REUSED`. Real payments and booking cancellation are not implemented.
 
 ## Commands
 

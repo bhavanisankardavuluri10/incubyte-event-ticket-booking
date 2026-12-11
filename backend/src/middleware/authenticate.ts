@@ -42,6 +42,8 @@ export function authenticate(config: AppConfig) {
         email: user.email,
         role: user.role,
       };
+      response.locals.emailVerifiedAt =
+        user.emailVerifiedAt?.toISOString() ?? null;
       next();
     } catch (error) {
       if (error instanceof AppError) {

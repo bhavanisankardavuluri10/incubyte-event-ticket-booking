@@ -10,6 +10,7 @@ beforeAll(async () => {
     binary: { version: "7.0.14" },
   });
   await mongoose.connect(mongoServer.getUri());
+  await UserModel.init();
 }, 180_000);
 
 afterAll(async () => {
