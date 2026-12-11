@@ -17,7 +17,15 @@ const environmentSchema = z
     JWT_ACCESS_TTL: z.string().optional(),
     JWT_ACCESS_EXPIRES_IN: z.string().optional(),
     FRONTEND_ORIGIN: z.string().url().default("http://localhost:5173"),
-    EMAIL_PROVIDER: z.literal("console").default("console"),
+    EMAIL_PROVIDER: z.enum(["console", "resend"]).default("console"),
+    RESEND_API_KEY: z
+      .string()
+      .optional()
+      .transform((value) => (value === "" ? undefined : value)),
+    EMAIL_FROM: z
+      .string()
+      .optional()
+      .transform((value) => (value === "" ? undefined : value)),
     OTP_TTL_MINUTES: z.coerce.number().int().positive().default(10),
     OTP_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
     OTP_RESEND_COOLDOWN_SECONDS: z.coerce.number().int().positive().default(60),
@@ -39,6 +47,22 @@ const environmentSchema = z
         });
       }
     }
+    if (environment.EMAIL_PROVIDER === "resend") {
+      if (!environment.RESEND_API_KEY) {
+        context.addIssue({
+          code: "custom",
+          path: ["RESEND_API_KEY"],
+          message: "is required when EMAIL_PROVIDER is resend",
+        });
+      }
+      if (!environment.EMAIL_FROM) {
+        context.addIssue({
+          code: "custom",
+          path: ["EMAIL_FROM"],
+          message: "is required when EMAIL_PROVIDER is resend",
+        });
+      }
+    }
   })
   .transform((environment) => ({
     nodeEnv: environment.NODE_ENV,
@@ -49,12 +73,20 @@ const environmentSchema = z
       environment.JWT_ACCESS_EXPIRES_IN ?? environment.JWT_ACCESS_TTL ?? "15m",
     frontendOrigin: environment.FRONTEND_ORIGIN,
     emailProvider: environment.EMAIL_PROVIDER,
+    resendApiKey: environment.RESEND_API_KEY,
+    emailFrom: environment.EMAIL_FROM,
     otpTtlMinutes: environment.OTP_TTL_MINUTES,
     otpMaxAttempts: environment.OTP_MAX_ATTEMPTS,
     otpResendCooldownSeconds: environment.OTP_RESEND_COOLDOWN_SECONDS,
   }));
 
-export type AppConfig = z.infer<typeof environmentSchema>;
+export type AppConfig = Omit<
+  z.infer<typeof environmentSchema>,
+  "resendApiKey" | "emailFrom"
+> & {
+  resendApiKey?: string | undefined;
+  emailFrom?: string | undefined;
+};
 
 export function parseEnv(
   environment: NodeJS.ProcessEnv = process.env,
