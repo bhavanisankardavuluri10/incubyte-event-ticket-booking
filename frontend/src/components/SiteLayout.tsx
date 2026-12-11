@@ -5,6 +5,9 @@ export function SiteLayout() {
   const { user, logout } = useAuth();
   return (
     <div className="site-shell">
+      <a className="skip-link" href="#main-content">
+        Skip to content
+      </a>
       <header className="site-header">
         <Link className="brand" to="/" aria-label="SideStage home">
           <span className="brand-mark">S</span>
@@ -35,7 +38,7 @@ export function SiteLayout() {
           )}
         </div>
       </header>
-      <main className="page-content">
+      <main id="main-content" className="page-content">
         <Outlet />
       </main>
       <footer className="site-footer">
