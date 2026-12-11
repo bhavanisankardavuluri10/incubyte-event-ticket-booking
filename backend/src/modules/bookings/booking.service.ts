@@ -315,6 +315,7 @@ function fingerprint(eventId: string, quantity: number): string {
 
 function toBookingDto(booking: BookingDocument) {
   return {
+    id: String(booking._id),
     reference: booking.publicReference,
     eventId: String(booking.eventId),
     quantity: booking.quantity,

@@ -28,6 +28,8 @@ npm run dev
 
 The API listens on port 4000 and exposes `GET /health`. The Vite development server uses port 5173. Start either side independently with `npm run dev:backend` or `npm run dev:frontend`.
 
+The frontend uses relative `/api` requests through the local Vite proxy. Set `VITE_API_BASE_URL` only when the frontend and API are hosted on different origins; this is a public API base URL, never a secret. The root `.env.example` contains it blank by default.
+
 `.env` is local-only and ignored by Git. `.env.example` contains placeholders and is safe to commit. MongoDB and JWT secrets are fail-fast requirements in production. Do not put backend secrets in frontend variables.
 
 | Variable                      | Purpose                             | Milestone 1 behavior                                                  |
@@ -75,6 +77,16 @@ Idempotency is scoped by the unique `{ userId, idempotencyKey }` index. A repeat
 - `POST /api/bookings/:id/cancel` (owner): transactionally changes a confirmed booking to cancelled and restores its exact quantity, only before the event starts. The conditional booking transition and capacity-guarded inventory increment commit or roll back together.
 
 Individual ticket/QR records and check-in remain deferred until the core frontend milestone, as allowed by the SOP. No payment or refund processing is implemented.
+
+## Frontend routes
+
+- `/` event discovery, search, category/city filters
+- `/events/:id` event details and booking
+- `/register`, `/verify-email`, `/login` account flows
+- `/bookings` authenticated booking history and cancellation
+- `/admin` admin-only event and inventory management
+
+Access tokens are kept in tab-scoped `sessionStorage` and cleared on sign out or failed session verification; passwords are never persisted. Email OTP delivery uses the backend's current development adapter, which does not send real email. To complete verification outside tests, configure a delivery adapter in a later milestone.
 
 ## Commands
 

@@ -170,6 +170,20 @@ export class EventRepository {
       { session, returnDocument: "after" },
     );
   }
+
+  async findManagement(
+    query: ListEventsQuery,
+  ): Promise<{ events: EventDocument[]; total: number }> {
+    const filter = { deletedAt: null };
+    const [events, total] = await Promise.all([
+      EventModel.find(filter)
+        .sort({ [query.sortBy]: query.sortOrder === "asc" ? 1 : -1, _id: 1 })
+        .skip((query.page - 1) * query.limit)
+        .limit(query.limit),
+      EventModel.countDocuments(filter),
+    ]);
+    return { events, total };
+  }
 }
 
 function escapeRegex(value: string): string {

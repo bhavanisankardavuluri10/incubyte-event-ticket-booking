@@ -124,6 +124,11 @@ export class EventService {
     );
   }
 
+  async managementList(query: ListEventsQuery) {
+    const result = await this.events.findManagement(query);
+    return toPaginatedDto(result.events, result.total, query);
+  }
+
   private ensureFutureStart(startsAt: Date | undefined): void {
     if (startsAt && startsAt <= this.clock.now()) {
       throw new AppError(

@@ -13,6 +13,7 @@ export function createEventRouter(config: AppConfig, clock: Clock): Router {
 
   router.get("/search", controller.search);
   router.get("/", controller.list);
+  router.get("/admin", ...requireAdmin, controller.managementList);
   router.get("/:id", controller.getById);
   router.post("/", ...requireAdmin, controller.create);
   router.put("/:id", ...requireAdmin, controller.update);

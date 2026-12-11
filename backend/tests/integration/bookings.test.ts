@@ -170,6 +170,7 @@ describe("booking creation", () => {
       }),
     );
     expect(response.body.booking.reference).toEqual(expect.any(String));
+    expect(response.body.booking.id).toBe(String(bookings[0]?._id));
     expect(response.body.booking).not.toHaveProperty("_id");
     expect(response.body.booking).not.toHaveProperty("idempotencyKey");
     expect(persistedEvent?.seatsAvailable).toBe(3);
