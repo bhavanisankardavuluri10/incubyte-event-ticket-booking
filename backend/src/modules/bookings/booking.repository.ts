@@ -61,4 +61,25 @@ export class BookingRepository {
       .select("name code category venue city startsAt")
       .lean();
   }
+
+  async findOwnedById(
+    bookingId: string,
+    userId: string,
+    session: ClientSession,
+  ): Promise<BookingDocument | null> {
+    return BookingModel.findOne({ _id: bookingId, userId }).session(session);
+  }
+
+  async cancelConfirmed(
+    bookingId: string,
+    userId: string,
+    cancelledAt: Date,
+    session: ClientSession,
+  ): Promise<BookingDocument | null> {
+    return BookingModel.findOneAndUpdate(
+      { _id: bookingId, userId, status: "confirmed" },
+      { $set: { status: "cancelled", cancelledAt } },
+      { session, returnDocument: "after" },
+    );
+  }
 }

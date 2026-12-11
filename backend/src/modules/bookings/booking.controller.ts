@@ -48,6 +48,17 @@ export class BookingController {
     }
   };
 
+  cancel = async (request: Request, response: Response, next: NextFunction) => {
+    try {
+      const bookingId = bookingEventIdSchema.parse(request.params.id);
+      const user = response.locals.user as { id: string };
+      const result = await this.bookings.cancel(bookingId, user.id);
+      response.status(200).json(result);
+    } catch (error) {
+      this.handle(error, next);
+    }
+  };
+
   private handle(error: unknown, next: NextFunction): void {
     if (error instanceof ZodError) {
       next(

@@ -150,6 +150,110 @@ export class BookingService {
     };
   }
 
+  async cancel(bookingId: string, userId: string) {
+    const session = await mongoose.startSession();
+
+    try {
+      const result = await session.withTransaction(
+        async () => {
+          const booking = await this.bookings.findOwnedById(
+            bookingId,
+            userId,
+            session,
+          );
+          if (!booking) {
+            throw new AppError(
+              404,
+              "BOOKING_NOT_FOUND",
+              "The booking was not found.",
+            );
+          }
+          if (booking.status === "cancelled") {
+            throw new AppError(
+              409,
+              "BOOKING_ALREADY_CANCELLED",
+              "The booking has already been cancelled.",
+            );
+          }
+          if (booking.status !== "confirmed") {
+            throw new AppError(
+              409,
+              "BOOKING_NOT_CANCELLABLE",
+              "The booking is not in a cancellable state.",
+            );
+          }
+
+          const now = this.clock.now();
+          const event = await this.events.findForCancellation(
+            String(booking.eventId),
+            session,
+          );
+          if (!event) {
+            throw new AppError(
+              409,
+              "EVENT_UNAVAILABLE",
+              "The booking event is no longer available.",
+            );
+          }
+          if (event.startsAt <= now) {
+            throw new AppError(
+              422,
+              "CANCELLATION_WINDOW_CLOSED",
+              "This booking can no longer be cancelled.",
+            );
+          }
+
+          const cancelled = await this.bookings.cancelConfirmed(
+            bookingId,
+            userId,
+            now,
+            session,
+          );
+          if (!cancelled) {
+            throw new AppError(
+              409,
+              "BOOKING_STATE_CONFLICT",
+              "The booking changed while cancellation was in progress.",
+            );
+          }
+
+          const restoredEvent = await this.events.restoreSeats(
+            String(booking.eventId),
+            booking.quantity,
+            session,
+          );
+          if (!restoredEvent) {
+            throw new AppError(
+              409,
+              "INVENTORY_RESTORE_CONFLICT",
+              "Event inventory could not be restored safely.",
+            );
+          }
+
+          return {
+            booking: {
+              ...toBookingDto(cancelled),
+              cancelledAt: cancelled.cancelledAt?.toISOString() ?? null,
+            },
+          };
+        },
+        {
+          readPreference: "primary",
+          readConcern: { level: "snapshot" },
+          writeConcern: { w: "majority" },
+          maxCommitTimeMS: 5_000,
+        },
+      );
+
+      if (!result) {
+        throw new Error("Cancellation transaction completed without a result.");
+      }
+      return result;
+    } finally {
+      await session.endSession();
+    }
+  }
+
   private assertMatchingFingerprint(
     booking: BookingDocument,
     requestFingerprint: string,

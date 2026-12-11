@@ -153,6 +153,23 @@ export class EventRepository {
       .select("status deletedAt startsAt seatsAvailable")
       .session(session);
   }
+
+  async findForCancellation(id: string, session: ClientSession) {
+    return EventModel.findById(id).select("startsAt").session(session);
+  }
+
+  async restoreSeats(id: string, quantity: number, session: ClientSession) {
+    return EventModel.findOneAndUpdate(
+      {
+        _id: id,
+        $expr: {
+          $lte: [{ $add: ["$seatsAvailable", quantity] }, "$totalSeats"],
+        },
+      },
+      { $inc: { seatsAvailable: quantity } },
+      { session, returnDocument: "after" },
+    );
+  }
 }
 
 function escapeRegex(value: string): string {

@@ -17,6 +17,7 @@ export function createBookingRouter(config: AppConfig, clock: Clock): Router {
     controller.create,
   );
   router.get("/bookings/me", authenticate(config), controller.history);
+  router.post("/bookings/:id/cancel", authenticate(config), controller.cancel);
 
   return router;
 }

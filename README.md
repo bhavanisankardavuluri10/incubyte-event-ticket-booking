@@ -1,6 +1,6 @@
 # Event Ticket Booking Platform
 
-An original event-ticket booking platform. Milestones 1–3 provide MongoDB startup/shutdown, email-verified authentication, event management, and transactional ticket booking with inventory protection and idempotency. Cancellation, payments, QR tickets, and booking UI remain out of scope.
+An original event-ticket booking platform. Milestones 1–4 provide MongoDB startup/shutdown, email-verified authentication, event management, transactional ticket booking with inventory protection and idempotency, and transactional booking cancellation. Payments, QR tickets, and booking UI remain out of scope.
 
 ## Architecture
 
@@ -70,7 +70,11 @@ Event codes are normalized uppercase and protected by a unique database index. P
 - `POST /api/events/:id/book` (verified user): requires an `Idempotency-Key` UUID and an integer quantity from 1 to 10. A conditional inventory decrement and booking insert run in one MongoDB transaction. The booking stores an opaque reference, request fingerprint, and immutable integer-paise price snapshot.
 - `GET /api/bookings/me` (authenticated): returns only the current user's bookings with event details and bounded pagination.
 
-Idempotency is scoped by the unique `{ userId, idempotencyKey }` index. A repeated key with the same event and quantity returns the original booking; changed request data returns `409 IDEMPOTENCY_KEY_REUSED`. Real payments and booking cancellation are not implemented.
+Idempotency is scoped by the unique `{ userId, idempotencyKey }` index. A repeated key with the same event and quantity returns the original booking; changed request data returns `409 IDEMPOTENCY_KEY_REUSED`.
+
+- `POST /api/bookings/:id/cancel` (owner): transactionally changes a confirmed booking to cancelled and restores its exact quantity, only before the event starts. The conditional booking transition and capacity-guarded inventory increment commit or roll back together.
+
+Individual ticket/QR records and check-in remain deferred until the core frontend milestone, as allowed by the SOP. No payment or refund processing is implemented.
 
 ## Commands
 
