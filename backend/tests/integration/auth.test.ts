@@ -68,6 +68,20 @@ describe("authentication API", () => {
       password: "StrongPass123!",
     });
 
+    const pendingResume = await request(app).post("/api/auth/register").send({
+      name: "Duplicate Again",
+      email: " DUPLICATE@EXAMPLE.COM ",
+      password: "AnotherStrong123!",
+    });
+    expect(pendingResume.status).toBe(201);
+    expect(pendingResume.body.verificationResumed).toBe(true);
+
+    const code = mailer.takeLastVerificationMessage("duplicate@example.com")?.code;
+    await request(app).post("/api/auth/verify-email").send({
+      email: "duplicate@example.com",
+      code,
+    });
+
     const duplicate = await request(app).post("/api/auth/register").send({
       name: "Duplicate Again",
       email: " DUPLICATE@EXAMPLE.COM ",

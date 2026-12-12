@@ -100,3 +100,16 @@ npm run build
 ```
 
 Integration tests use `mongodb-memory-server`; no real MongoDB Atlas credentials are used. Payment collection is not implemented.
+
+## Screenshots
+
+- [Event Discovery (Desktop)](docs/screenshots/discovery-desktop.png)
+- [Event Discovery (Mobile)](docs/screenshots/discovery-mobile.png)
+- [Sign In](docs/screenshots/login.png)
+- [Create Account](docs/screenshots/register.png)
+
+## My AI Usage
+
+- **Tools Used**: GitHub Copilot and Google Antigravity (Gemini).
+- **How They Were Used**: Assisted with scaffolding the TypeScript/Express/React monorepo, writing unit and integration tests (Vitest, Supertest, React Testing Library), debugging Zod validation and Gmail SMTP integration, and generating documentation.
+- **Verification**: All generated code, concurrency/idempotency logic, and security boundaries were independently reviewed and verified against automated tests (`npm test`), TypeScript (`npm run typecheck`), ESLint (`npm run lint`), and production builds (`npm run build`).

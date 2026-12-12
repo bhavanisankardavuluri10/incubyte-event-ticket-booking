@@ -26,6 +26,13 @@ export function LoginPage() {
       const from = (location.state as { from?: string } | null)?.from;
       navigate(from ?? "/", { replace: true });
     } catch (caught) {
+      if (caught instanceof ApiError && caught.code === "EMAIL_NOT_VERIFIED") {
+        navigate(
+          `/verify-email?email=${encodeURIComponent(email.trim().toLowerCase())}&resumed=1`,
+          { replace: true },
+        );
+        return;
+      }
       setError(
         caught instanceof ApiError
           ? caught.message

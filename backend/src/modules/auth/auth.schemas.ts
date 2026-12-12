@@ -5,12 +5,12 @@ export const registerSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(254),
   password: z
     .string()
-    .min(12)
-    .max(128)
-    .regex(/[a-z]/)
-    .regex(/[A-Z]/)
-    .regex(/[0-9]/)
-    .regex(/[^A-Za-z0-9]/),
+    .min(12, "must be at least 12 characters")
+    .max(128, "must be at most 128 characters")
+    .regex(/[a-z]/, "must include a lowercase letter")
+    .regex(/[A-Z]/, "must include an uppercase letter")
+    .regex(/[0-9]/, "must include a number")
+    .regex(/[^A-Za-z0-9]/, "must include a symbol"),
   role: z.enum(["user", "admin", "staff"]).optional(),
 });
 

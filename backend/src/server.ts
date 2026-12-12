@@ -11,8 +11,13 @@ async function start(): Promise<void> {
   }
 
   await connectMongo(config.mongodbUri);
+  console.info("MongoDB connected.");
 
-  const server = app.listen(config.port);
+  const server = app.listen(config.port, () => {
+    console.info(
+      `CrowdCue API listening on port ${config.port} (email=${config.emailProvider})`,
+    );
+  });
 
   const shutdown = async () => {
     server.close(() => undefined);

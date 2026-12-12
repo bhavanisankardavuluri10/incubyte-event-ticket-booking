@@ -1,61 +1,89 @@
 import { describe, expect, it, vi } from "vitest";
 import { parseEnv } from "../../src/config/env.js";
-import { ResendEmailAdapter } from "../../src/modules/auth/email.service.js";
+import { GmailSmtpEmailAdapter } from "../../src/modules/auth/email.service.js";
 import {
   renderBookingConfirmationEmail,
   renderCancellationConfirmationEmail,
 } from "../../src/modules/auth/email.templates.js";
 
-describe("email configuration and ResendEmailAdapter", () => {
-  it("rejects EMAIL_PROVIDER=resend when RESEND_API_KEY or EMAIL_FROM is missing", () => {
+describe("email configuration and GmailSmtpEmailAdapter", () => {
+  it("rejects EMAIL_PROVIDER=gmail when SMTP_USER, SMTP_APP_PASSWORD, or EMAIL_FROM is missing", () => {
     expect(() =>
       parseEnv({
         NODE_ENV: "development",
-        EMAIL_PROVIDER: "resend",
+        EMAIL_PROVIDER: "gmail",
       }),
-    ).toThrow(/RESEND_API_KEY.*EMAIL_FROM/);
+    ).toThrow(/SMTP_USER.*SMTP_APP_PASSWORD.*EMAIL_FROM/);
   });
 
-  it("retries transient 5xx failures and succeeds without logging OTP or secrets", async () => {
+  it("sends OTP, booking, and cancellation emails via Nodemailer without logging OTP or app password", async () => {
     const logs: unknown[] = [];
-    const fetchMock = vi
-      .fn<typeof fetch>()
-      .mockResolvedValueOnce(new Response("upstream error", { status: 503 }))
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ id: "em_1" }), { status: 200 }),
-      );
+    const sendMail = vi
+      .fn()
+      .mockResolvedValue({ messageId: "<msg-1@gmail.com>" });
+    const verify = vi.fn().mockResolvedValue(true);
 
-    const adapter = new ResendEmailAdapter({
-      apiKey: "re_test_secret_123",
-      from: "tickets@example.com",
-      baseDelayMs: 0,
-      maxRetries: 2,
-      fetchImpl: fetchMock,
+    const adapter = new GmailSmtpEmailAdapter({
+      host: "smtp.gmail.com",
+      port: 465,
+      secure: true,
+      user: "sender@gmail.com",
+      appPassword: "app-password-secret",
+      from: "SideStage <sender@gmail.com>",
+      transporter: { sendMail, verify },
       logger: (entry) => logs.push(entry),
     });
 
+    expect(await adapter.verifyConnection()).toBe(true);
     await adapter.sendVerificationEmail({
       to: "guest@example.com",
       code: "654321",
     });
+    await adapter.sendBookingConfirmationEmail({
+      to: "guest@example.com",
+      eventName: "Indie Night",
+      startsAt: "2030-07-12T18:00:00.000Z",
+      venue: "Blue Hall",
+      quantity: 2,
+      reference: "BK-123",
+      totalPriceFormatted: "₹1,000.00",
+      status: "confirmed",
+    });
+    await adapter.sendCancellationConfirmationEmail({
+      to: "guest@example.com",
+      eventName: "Indie Night",
+      reference: "BK-123",
+      quantity: 2,
+      status: "cancelled",
+    });
 
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(sendMail).toHaveBeenCalledTimes(3);
+    expect(sendMail.mock.calls[0]?.[0]).toMatchObject({
+      to: "guest@example.com",
+      from: "SideStage <sender@gmail.com>",
+    });
+
     const serializedLogs = JSON.stringify(logs);
     expect(serializedLogs).not.toContain("654321");
-    expect(serializedLogs).not.toContain("re_test_secret_123");
+    expect(serializedLogs).not.toContain("app-password-secret");
   });
 
-  it("does not retry permanent 4xx client errors", async () => {
-    const fetchMock = vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(new Response("invalid domain", { status: 422 }));
+  it("surfaces SMTP delivery failures cleanly without leaking credentials", async () => {
+    const sendMail = vi
+      .fn()
+      .mockRejectedValue(
+        new Error("535-5.7.8 Username and Password not accepted"),
+      );
+    const verify = vi.fn().mockResolvedValue(false);
 
-    const adapter = new ResendEmailAdapter({
-      apiKey: "re_test_secret_123",
-      from: "tickets@example.com",
-      baseDelayMs: 0,
-      maxRetries: 2,
-      fetchImpl: fetchMock,
+    const adapter = new GmailSmtpEmailAdapter({
+      host: "smtp.gmail.com",
+      port: 465,
+      secure: true,
+      user: "sender@gmail.com",
+      appPassword: "app-password-secret",
+      from: "SideStage <sender@gmail.com>",
+      transporter: { sendMail, verify },
       logger: () => {},
     });
 
@@ -64,8 +92,7 @@ describe("email configuration and ResendEmailAdapter", () => {
         to: "guest@example.com",
         code: "111222",
       }),
-    ).rejects.toThrow(/permanent delivery error \(422\)/);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    ).rejects.toThrow("Email delivery failed via Gmail SMTP.");
   });
 
   it("escapes user-controlled content in booking and cancellation email templates", () => {

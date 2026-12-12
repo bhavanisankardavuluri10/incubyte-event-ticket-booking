@@ -17,8 +17,18 @@ const environmentSchema = z
     JWT_ACCESS_TTL: z.string().optional(),
     JWT_ACCESS_EXPIRES_IN: z.string().optional(),
     FRONTEND_ORIGIN: z.string().url().default("http://localhost:5173"),
-    EMAIL_PROVIDER: z.enum(["console", "resend"]).default("console"),
-    RESEND_API_KEY: z
+    EMAIL_PROVIDER: z.enum(["console", "gmail"]).default("console"),
+    SMTP_HOST: z.string().default("smtp.gmail.com"),
+    SMTP_PORT: z.coerce.number().int().min(1).max(65_535).default(465),
+    SMTP_SECURE: z
+      .enum(["true", "false"])
+      .default("true")
+      .transform((value) => value === "true"),
+    SMTP_USER: z
+      .string()
+      .optional()
+      .transform((value) => (value === "" ? undefined : value)),
+    SMTP_APP_PASSWORD: z
       .string()
       .optional()
       .transform((value) => (value === "" ? undefined : value)),
@@ -47,19 +57,26 @@ const environmentSchema = z
         });
       }
     }
-    if (environment.EMAIL_PROVIDER === "resend") {
-      if (!environment.RESEND_API_KEY) {
+    if (environment.EMAIL_PROVIDER === "gmail") {
+      if (!environment.SMTP_USER) {
         context.addIssue({
           code: "custom",
-          path: ["RESEND_API_KEY"],
-          message: "is required when EMAIL_PROVIDER is resend",
+          path: ["SMTP_USER"],
+          message: "is required when EMAIL_PROVIDER is gmail",
+        });
+      }
+      if (!environment.SMTP_APP_PASSWORD) {
+        context.addIssue({
+          code: "custom",
+          path: ["SMTP_APP_PASSWORD"],
+          message: "is required when EMAIL_PROVIDER is gmail",
         });
       }
       if (!environment.EMAIL_FROM) {
         context.addIssue({
           code: "custom",
           path: ["EMAIL_FROM"],
-          message: "is required when EMAIL_PROVIDER is resend",
+          message: "is required when EMAIL_PROVIDER is gmail",
         });
       }
     }
@@ -73,7 +90,11 @@ const environmentSchema = z
       environment.JWT_ACCESS_EXPIRES_IN ?? environment.JWT_ACCESS_TTL ?? "15m",
     frontendOrigin: environment.FRONTEND_ORIGIN,
     emailProvider: environment.EMAIL_PROVIDER,
-    resendApiKey: environment.RESEND_API_KEY,
+    smtpHost: environment.SMTP_HOST,
+    smtpPort: environment.SMTP_PORT,
+    smtpSecure: environment.SMTP_SECURE,
+    smtpUser: environment.SMTP_USER,
+    smtpAppPassword: environment.SMTP_APP_PASSWORD,
     emailFrom: environment.EMAIL_FROM,
     otpTtlMinutes: environment.OTP_TTL_MINUTES,
     otpMaxAttempts: environment.OTP_MAX_ATTEMPTS,
@@ -82,9 +103,13 @@ const environmentSchema = z
 
 export type AppConfig = Omit<
   z.infer<typeof environmentSchema>,
-  "resendApiKey" | "emailFrom"
+  "smtpHost" | "smtpPort" | "smtpSecure" | "smtpUser" | "smtpAppPassword" | "emailFrom"
 > & {
-  resendApiKey?: string | undefined;
+  smtpHost?: string | undefined;
+  smtpPort?: number | undefined;
+  smtpSecure?: boolean | undefined;
+  smtpUser?: string | undefined;
+  smtpAppPassword?: string | undefined;
   emailFrom?: string | undefined;
 };
 

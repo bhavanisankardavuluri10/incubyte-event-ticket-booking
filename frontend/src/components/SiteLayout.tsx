@@ -9,9 +9,9 @@ export function SiteLayout() {
         Skip to content
       </a>
       <header className="site-header">
-        <Link className="brand" to="/" aria-label="SideStage home">
-          <span className="brand-mark">S</span>
-          <span>SIDESTAGE</span>
+        <Link className="brand" to="/" aria-label="CrowdCue home">
+          <span className="brand-mark">C</span>
+          <span>CROWDCUE</span>
         </Link>
         <nav className="primary-nav" aria-label="Main navigation">
           <NavLink to="/">Discover</NavLink>
@@ -42,10 +42,10 @@ export function SiteLayout() {
         <Outlet />
       </main>
       <footer className="site-footer">
-        <span>SIDESTAGE</span>
-        <span>Live moments, well planned.</span>
+        <span>CROWDCUE</span>
+        <span>Find Your Crowd. Book Your Moment.</span>
         <span className="footer-note">
-          Secure booking · No payment processing
+          Demo reservation · No payment processing
         </span>
       </footer>
     </div>

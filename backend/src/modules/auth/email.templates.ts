@@ -17,10 +17,10 @@ function wrapLayout(title: string, bodyHtml: string): string {
 </head>
 <body style="margin:0;padding:24px;background:#f4f3ec;color:#1d2924;font-family:'DM Sans',Arial,sans-serif;line-height:1.5;">
   <div style="max-width:560px;margin:0 auto;background:#fffefa;border:1px solid #d7dcd5;border-radius:12px;padding:28px;">
-    <div style="font-weight:800;letter-spacing:0.08em;color:#204e43;font-size:14px;margin-bottom:16px;">SIDESTAGE</div>
+    <div style="font-weight:800;letter-spacing:0.08em;color:#204e43;font-size:14px;margin-bottom:16px;">CROWDCUE</div>
     ${bodyHtml}
     <hr style="border:none;border-top:1px solid #d7dcd5;margin:24px 0 16px;" />
-    <p style="margin:0;font-size:12px;color:#68726d;">SideStage Event Ticketing · Reservation record only (no payment processing).</p>
+    <p style="margin:0;font-size:12px;color:#68726d;">CrowdCue Event Ticketing · Reservation record only (no payment processing).</p>
   </div>
 </body>
 </html>`;
@@ -33,15 +33,16 @@ export function renderOtpEmail(code: string): {
 } {
   const safeCode = escapeHtml(code);
   return {
-    subject: "Verify your SideStage email address",
+    subject: "Verify your CrowdCue email address",
     html: wrapLayout(
-      "Verify your SideStage email address",
+      "Verify your CrowdCue email address",
       `<h1 style="margin:0 0 12px;font-size:20px;color:#1d2924;">Verify your email</h1>
-      <p style="margin:0 0 16px;">Use the verification code below to activate your SideStage account:</p>
+      <p style="margin:0 0 16px;">Use the verification code below to activate your CrowdCue account:</p>
       <div style="font-size:28px;font-weight:700;letter-spacing:0.2em;color:#204e43;background:#f4f3ec;padding:14px 18px;border-radius:8px;display:inline-block;margin-bottom:16px;">${safeCode}</div>
+      <p style="margin:0 0 8px;font-size:14px;color:#1d2924;">This code expires in 10 minutes. Never share this code with anyone.</p>
       <p style="margin:0;font-size:14px;color:#68726d;">If you did not request this code, you can safely ignore this email.</p>`,
     ),
-    text: `Verify your SideStage email address\n\nYour verification code is: ${code}\n\nIf you did not request this code, you can safely ignore this email.`,
+    text: `Verify your CrowdCue email address\n\nYour verification code is: ${code}\n\nThis code expires in 10 minutes. Never share this code with anyone.\nIf you did not request this code, you can safely ignore this email.`,
   };
 }
 
