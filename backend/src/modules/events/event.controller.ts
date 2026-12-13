@@ -92,6 +92,19 @@ export class EventController {
     }
   };
 
+  managementList = async (
+    request: Request,
+    response: Response,
+    next: NextFunction,
+  ) => {
+    try {
+      const query = listEventsQuerySchema.parse(request.query);
+      response.status(200).json(await this.events.managementList(query));
+    } catch (error) {
+      this.handle(error, next);
+    }
+  };
+
   private parseId(value: string | string[] | undefined): string {
     const parsed = eventIdSchema.safeParse(value);
     if (!parsed.success || !isValidEventId(parsed.data)) {

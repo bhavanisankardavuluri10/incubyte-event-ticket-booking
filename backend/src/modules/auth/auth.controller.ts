@@ -73,13 +73,14 @@ export class AuthController {
 
   private handle(error: unknown, next: NextFunction): void {
     if (error instanceof ZodError) {
-      next(
-        new AppError(
-          400,
-          "VALIDATION_ERROR",
-          "The request payload is invalid.",
-        ),
-      );
+      const firstIssue = error.issues[0];
+      const field = firstIssue?.path.join(".");
+      const detail = firstIssue
+        ? field
+          ? `${field}: ${firstIssue.message}`
+          : firstIssue.message
+        : "The request payload is invalid.";
+      next(new AppError(400, "VALIDATION_ERROR", detail));
       return;
     }
     next(error);

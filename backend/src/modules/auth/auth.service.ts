@@ -26,7 +26,35 @@ export class AuthService {
       role: "user";
       emailVerifiedAt: null;
     };
+    verificationResumed?: boolean;
   }> {
+    const existing = await this.users.findByEmail(input.email);
+    if (existing) {
+      if (existing.emailVerifiedAt !== null) {
+        throw new AppError(
+          409,
+          "EMAIL_ALREADY_EXISTS",
+          "An account with this email already exists. Please sign in.",
+        );
+      }
+
+      await this.issueVerificationOtpIfAllowed(
+        String(existing._id),
+        existing.email,
+      );
+
+      return {
+        user: {
+          id: String(existing._id),
+          name: existing.name,
+          email: existing.email,
+          role: "user",
+          emailVerifiedAt: null,
+        },
+        verificationResumed: true,
+      };
+    }
+
     const passwordHash = await hashPassword(input.password);
 
     let user;
@@ -190,10 +218,11 @@ export class AuthService {
     }
 
     if (user.emailVerifiedAt === null) {
+      await this.issueVerificationOtpIfAllowed(String(user._id), user.email);
       throw new AppError(
         403,
         "EMAIL_NOT_VERIFIED",
-        "Email verification is required before login.",
+        "Your email isn't verified yet. We've directed you to complete verification.",
       );
     }
 
@@ -226,6 +255,30 @@ export class AuthService {
 
   async getUserById(id: string) {
     return this.users.findById(id);
+  }
+
+  private async issueVerificationOtpIfAllowed(
+    userId: string,
+    email: string,
+  ): Promise<void> {
+    const latest = await EmailOtpModel.findOne({
+      userId: new Types.ObjectId(userId),
+    }).sort({ createdAt: -1 });
+
+    const now = this.clock.now();
+    if (
+      latest &&
+      now.getTime() - latest.createdAt.getTime() <
+        this.config.otpResendCooldownSeconds * 1000
+    ) {
+      return;
+    }
+
+    try {
+      await this.issueVerificationOtp(userId, email);
+    } catch {
+      // Keep the pending account recoverable on /verify-email even if email delivery fails.
+    }
   }
 
   private async issueVerificationOtp(

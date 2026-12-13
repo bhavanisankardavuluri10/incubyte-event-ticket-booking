@@ -5,6 +5,7 @@ import type {
   SearchEventsQuery,
   UpdateEventInput,
 } from "./event.schemas.js";
+import type { ClientSession } from "mongoose";
 
 export class EventRepository {
   async create(input: CreateEventInput): Promise<EventDocument> {
@@ -126,6 +127,62 @@ export class EventRepository {
       },
       { returnDocument: "after", runValidators: true },
     );
+  }
+
+  async reserveSeats(
+    id: string,
+    quantity: number,
+    now: Date,
+    session: ClientSession,
+  ) {
+    return EventModel.findOneAndUpdate(
+      {
+        _id: id,
+        status: "published",
+        deletedAt: null,
+        startsAt: { $gt: now },
+        seatsAvailable: { $gte: quantity },
+      },
+      { $inc: { seatsAvailable: -quantity } },
+      { session, returnDocument: "after" },
+    );
+  }
+
+  async findForBookingFailure(id: string, session: ClientSession) {
+    return EventModel.findById(id)
+      .select("status deletedAt startsAt seatsAvailable")
+      .session(session);
+  }
+
+  async findForCancellation(id: string, session: ClientSession) {
+    return EventModel.findById(id).select("startsAt").session(session);
+  }
+
+  async restoreSeats(id: string, quantity: number, session: ClientSession) {
+    return EventModel.findOneAndUpdate(
+      {
+        _id: id,
+        $expr: {
+          $lte: [{ $add: ["$seatsAvailable", quantity] }, "$totalSeats"],
+        },
+      },
+      { $inc: { seatsAvailable: quantity } },
+      { session, returnDocument: "after" },
+    );
+  }
+
+  async findManagement(
+    query: ListEventsQuery,
+  ): Promise<{ events: EventDocument[]; total: number }> {
+    const filter = { deletedAt: null };
+    const [events, total] = await Promise.all([
+      EventModel.find(filter)
+        .sort({ [query.sortBy]: query.sortOrder === "asc" ? 1 : -1, _id: 1 })
+        .skip((query.page - 1) * query.limit)
+        .limit(query.limit),
+      EventModel.countDocuments(filter),
+    ]);
+    return { events, total };
   }
 }
 

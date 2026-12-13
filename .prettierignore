@@ -7,3 +7,4 @@ coverage/
 package-lock.json
 AI_CODING_STANDARDS.md
 PROJECT_BUILD_SOP.md
+.agents/

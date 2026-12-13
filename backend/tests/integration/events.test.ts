@@ -452,3 +452,31 @@ describe("event deletion and inventory additions", () => {
     expect(persisted?.seatsAvailable).toBe(40);
   });
 });
+
+describe("admin event management", () => {
+  it("provides admins a management list that includes drafts and cancelled events", async () => {
+    await createEvent({ code: "EVT-PUBLISHED" });
+    await createEvent({ code: "EVT-DRAFT", status: "draft" });
+    await createEvent({ code: "EVT-CANCELLED", status: "cancelled" });
+    const deleted = await createEvent({ code: "EVT-DELETED" });
+    await EventModel.updateOne(
+      { _id: deleted.body.event.id },
+      { $set: { deletedAt: new Date() } },
+    );
+
+    const anonymous = await request(app).get("/api/events/admin");
+    const customer = await request(app)
+      .get("/api/events/admin")
+      .set("Authorization", `Bearer ${userToken}`);
+    const admin = await request(app)
+      .get("/api/events/admin")
+      .set("Authorization", `Bearer ${adminToken}`);
+
+    expect(anonymous.status).toBe(401);
+    expect(customer.status).toBe(403);
+    expect(admin.status).toBe(200);
+    expect(
+      admin.body.events.map((event: { code: string }) => event.code).sort(),
+    ).toEqual(["EVT-CANCELLED", "EVT-DRAFT", "EVT-PUBLISHED"]);
+  });
+});

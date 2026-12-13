@@ -11,11 +11,12 @@ import { systemClock } from "./clock/clock.js";
 import { parseEnv, type AppConfig } from "./config/env.js";
 import { AppError } from "./errors/app-error.js";
 import {
-  DevelopmentEmailAdapter,
+  createEmailService,
   type EmailService,
 } from "./modules/auth/email.service.js";
 import { createAuthRouter } from "./modules/auth/auth.routes.js";
 import { createEventRouter } from "./modules/events/event.routes.js";
+import { createBookingRouter } from "./modules/bookings/booking.routes.js";
 
 export type AppDependencies = {
   config: AppConfig;
@@ -26,7 +27,7 @@ export type AppDependencies = {
 export function createApp(dependencies?: AppDependencies) {
   const config = dependencies?.config ?? parseEnv();
   const clock = dependencies?.clock ?? systemClock;
-  const mailer = dependencies?.mailer ?? new DevelopmentEmailAdapter();
+  const mailer = dependencies?.mailer ?? createEmailService(config);
   const app = express();
 
   app.disable("x-powered-by");
@@ -53,10 +54,30 @@ export function createApp(dependencies?: AppDependencies) {
     limit: 100,
     standardHeaders: "draft-8",
     legacyHeaders: false,
+    message: {
+      error: {
+        code: "RATE_LIMIT_EXCEEDED",
+        message: "Too many authentication requests. Please try again later.",
+      },
+    },
+  });
+
+  const bookingRateLimit: RequestHandler = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: config.nodeEnv === "test" ? 1000 : 60,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: {
+      error: {
+        code: "RATE_LIMIT_EXCEEDED",
+        message: "Too many booking requests. Please try again later.",
+      },
+    },
   });
 
   app.use("/api/auth", authRateLimit, createAuthRouter(config, clock, mailer));
   app.use("/api/events", createEventRouter(config, clock));
+  app.use("/api", bookingRateLimit, createBookingRouter(config, clock));
 
   app.use((_request, response) => {
     response.status(404).json({
