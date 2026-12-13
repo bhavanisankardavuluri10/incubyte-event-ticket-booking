@@ -3,7 +3,7 @@ services:
     name: crowdcue-api
     runtime: node
     plan: free
-    buildCommand: npm install && npm run build --workspace @event-ticket/backend
+    buildCommand: npm install --include=dev && npm run build --workspace @event-ticket/backend
     startCommand: npm run start --workspace @event-ticket/backend
     healthCheckPath: /health
     envVars:
@@ -33,7 +33,7 @@ services:
   - type: web
     name: crowdcue-web
     runtime: static
-    buildCommand: npm install && npm run build --workspace @event-ticket/frontend
+    buildCommand: npm install --include=dev && npm run build --workspace @event-ticket/frontend
     staticPublishPath: frontend/dist
     routes:
       - type: rewrite
